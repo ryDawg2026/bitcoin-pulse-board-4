@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bitcoin Pulse Board 4 · minute by minute</title>
+<style>
+:root{--bg:#1c1612;--card:#2a211b;--card2:#342921;--line:#4d3d31;--tx:#fdf3e8;--mut:#c9b8a8;--up:#2fd18b;--dn:#ff5d73;--acc:#ffa63d;--blue:#7cc4e8;--r:20px;--shadow:0 6px 22px rgba(0,0,0,.28)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:radial-gradient(1200px 500px at 15% -10%,rgba(255,166,61,.08),transparent 60%),var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:14px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:22px;margin:0}h1 span{color:var(--acc)}h1 .v2tag{display:inline-block;margin-left:4px;padding:0 9px;border-radius:99px;background:var(--acc);color:#2a1a08;font-size:15px;font-weight:800;vertical-align:2px}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow);animation:rise .6s both}
+.card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 10px;font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
+.pill.ok{color:var(--up);border-color:rgba(47,209,139,.5)}.pill.paper{color:#ffd48a;border-color:rgba(255,212,138,.5)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* compact info card */
+.info{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr) minmax(170px,1fr);gap:14px;align-items:center}
+.info .k{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.px{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.mv{font-size:13.5px;font-variant-numeric:tabular-nums}.mv.up{color:var(--up)}.mv.dn{color:var(--dn)}
+.spark{width:100%;height:78px;display:block}
+.cd{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc)}
+.rec b{font-size:18px}.rec small{display:block;color:var(--mut);font-size:12px}
+.sep{border-left:1px solid var(--line);padding-left:14px}
+@media(max-width:760px){.info{grid-template-columns:1fr 1fr}.info .mid{grid-column:1/-1;order:3}.sep{border-left:0;padding-left:0}.px{font-size:26px}.wrap{padding:10px}}
+details.how{font-size:13.5px;color:#efe2d4}details.how summary{cursor:pointer;color:var(--mut);font-size:13px;letter-spacing:.06em;text-transform:uppercase}details.how p{margin:8px 0}details.how li{margin:4px 0}
+footer{color:var(--mut);font-size:12px;text-align:center;margin:16px 0 30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>₿ Bitcoin <span>Pulse</span> Board <span class="v2tag" title="A new, simplified board">4</span></h1>
+    <div class="sub">A paper call every minute of the 15-minute round, with the reason for each. Simple on purpose.</div>
+  </div>
+  <div class="row"><span class="pill paper">PAPER ONLY · no money, no orders</span><span class="pill ok" id="nextPill">round ends in <b id="countdown">--:--</b></span></div>
+</header>
+
+<section class="card" id="infoCard" aria-label="At a glance">
+  <div class="info">
+    <div><div class="k">Bitcoin now</div><div class="px" id="iPx">—</div><div class="mv" id="iMv">waiting for the price feed…</div></div>
+    <div class="mid"><div class="k">This round so far <span style="text-transform:none;letter-spacing:0">· dashed line = round open</span></div><svg class="spark" id="iSpark" viewBox="0 0 300 78" preserveAspectRatio="none" role="img" aria-label="Price since the round opened"></svg></div>
+    <div class="sep"><div class="k">Round countdown</div><div class="cd" id="iCd">--:--</div><div class="rec" id="iRec" style="margin-top:6px"><small>loading record…</small></div></div>
+  </div>
+</section>
+
+<section class="card" id="stripCard"></section>
+
+<section class="card" id="finalCard"><h2>🔔 Final call · 12:30</h2><div id="finalBox"></div></section>
+
+<section class="card"><h2>🧭 Minute-by-minute calls and why</h2><div class="ms-list" id="callList"></div></section>
+
+<section class="card"><details class="how"><summary>How this works (plain words)</summary>
+<p>Every round is 15 minutes (it lines up with Kalshi’s 15-minute Bitcoin up/down windows). At the end of each of the first 14 minutes, the board looks at Bitcoin’s 1-minute prices so far and makes one <b>paper</b> call: will this round finish <b>UP</b> or <b>DOWN</b> compared with where it opened?</p>
+<ul>
+<li><b>Where the call comes from:</b> the board’s own indicator code (<code>indicators.js</code>), which reads distance from the round-open price (the stand-in for Kalshi’s strike), momentum, EMA and VWAP chart shape, volume, bounce-back and order flow. Each group gets a fixed weight (distance 35%, momentum 20%, chart 15%, volume 10%, bounce-back 5%, flow 5%, and trend 35% where that group exists), the weighted lean decides UP or DOWN, and the two strongest signals on that side become the “why”. If they are almost even, the call goes with the side of the open price.</li>
+<li><b>Final call at 12:30:</b> one extra, later call. It used to sit at 14:30; it is now at 12:30 so you have time to act on it.</li>
+<li><b>Hit rates:</b> under each minute you see how often that minute’s call matched how a round really finished (Coinbase price: close of minute 15 versus the open of minute 1; this is price direction, not Kalshi’s official settlement). It comes from real replays of this same rule over completed rounds: about the last 24 hours are loaded when you first visit, and each new round is added when it ends, saved in your browser. A minute says <b>collecting</b> with its sample size <b>n</b> until it has 20 rounds. Late minutes are naturally more accurate because by then the price has mostly shown where the round is heading, and that is also when a bet at the market price pays the least.</li>
+<li><b>Paper only:</b> nothing here places or can place a bet, there are no keys or accounts, and no edge is guaranteed. The numbers are information, not advice.</li>
+</ul></details></section>
+<footer>Pulse Board 4 · price data from Coinbase’s public API · an independent hobby project, not affiliated with any exchange or AI lab.</footer>
+</div>
+<script src="indicators.js"></script>
+<script src="minstrip.js"></script>
+<script>
+(function(){
+'use strict';
+function $(i){return document.getElementById(i)}
+function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+function usd(x,d){return isFinite(x)?'$'+x.toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d}):'—'}
+var lastSpark='';
+function spark(s){
+  var W=s.W,pts=[],lo=Infinity,hi=-Infinity,C=s.candles;
+  for(var m=0;m<15;m++){var c=C[W+60*m];if(c&&W+60*m<=s.now){pts.push({x:m,y:c.o});if(W+60*(m+1)<=s.now||true)pts.push({x:Math.min(m+1,(s.now-W)/60),y:c.c})}}
+  if(!pts.length||!isFinite(s.open))return;
+  pts.forEach(function(p){lo=Math.min(lo,p.y);hi=Math.max(hi,p.y)});lo=Math.min(lo,s.open);hi=Math.max(hi,s.open);var pad=Math.max((hi-lo)*.15,2);lo-=pad;hi+=pad;
+  var sig=pts.length+':'+pts[pts.length-1].y+':'+Math.floor(s.elapsed/5);if(sig===lastSpark)return;lastSpark=sig;
+  function X(m){return m/15*300}function Y(v){return 74-(v-lo)/(hi-lo)*70}
+  var up=pts[pts.length-1].y>=s.open,col=up?'#2fd18b':'#ff5d73',d=pts.map(function(p,i){return (i?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)}).join(' ');
+  var grid='';for(var m=1;m<15;m++)grid+='<line x1="'+X(m)+'" x2="'+X(m)+'" y1="0" y2="78" stroke="#4d3d31" stroke-width=".6" opacity=".55"/>';
+  var last=pts[pts.length-1];
+  $('iSpark').innerHTML=grid+'<line x1="0" x2="300" y1="'+Y(s.open).toFixed(1)+'" y2="'+Y(s.open).toFixed(1)+'" stroke="#c9b8a8" stroke-dasharray="4 4" stroke-width="1"/>'
+   +'<line x1="'+X(12.5)+'" x2="'+X(12.5)+'" y1="0" y2="78" stroke="#ffd35e" stroke-width="1.4" stroke-dasharray="2 3"/>'
+   +'<path d="'+d+' L'+X(last.x).toFixed(1)+' 78 L0 78Z" fill="'+col+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+   +'<circle cx="'+X(last.x).toFixed(1)+'" cy="'+Y(last.y).toFixed(1)+'" r="3.6" fill="'+col+'"><animate attributeName="r" values="3.6;6;3.6" dur="1.6s" repeatCount="indefinite"/></circle>'}
+window.addEventListener('minstrip',function(e){var s=e.detail;
+  $('countdown').textContent=mmss(s.left);$('iCd').textContent=mmss(s.left);
+  if(isFinite(s.px)){$('iPx').textContent=usd(s.px);var d=isFinite(s.open)?s.px-s.open:NaN;var mv=$('iMv');
+    if(isFinite(d)){mv.className='mv '+(d>=0?'up':'dn');mv.textContent=(d>=0?'▲ +':'▼ −')+usd(Math.abs(d))+' ('+(d>=0?'+':'−')+Math.abs(d/s.open*100).toFixed(2)+'%) since the round opened'}}
+  else if(s.feedErr){$('iMv').textContent='price feed hiccup, retrying…'}
+  spark(s);
+  var r=s.rec,h;if(r.n>=s.minN*14/2){h='<b>'+Math.round(r.h/r.n*100)+'%</b> right <small>across all minute calls · n = '+r.n.toLocaleString()+' calls over '+r.windows+' rounds'+(r.fn>=s.minN?' · 12:30 final call: '+Math.round(r.fh/r.fn*100)+'% (n = '+r.fn+')':r.fn?' · 12:30 final: collecting (n = '+r.fn+')':'')+'</small>'}
+  else h='<b>collecting</b> <small>n = '+r.n+' minute calls over '+r.windows+' rounds so far'+(s.bf.busy?' · loading recent history '+s.bf.done+'/'+s.bf.total:'')+'</small>';
+  var el=$('iRec');if(el._h!==h){el.innerHTML=h;el._h=h}
+});
+MinStrip.init({key:'pulseboard4.minstrip.v1',final:true,el:'#stripCard',listEl:'#callList',finalEl:'#finalBox'});
+})();
+</script>
+</body>
+</html>
