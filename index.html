@@ -53,6 +53,8 @@ footer{color:var(--mut);font-size:12px;text-align:center;margin:16px 0 30px}
 
 <section class="card" id="stripCard"></section>
 
+<section class="card" id="sageCard" aria-label="Sage, the careful caller"></section>
+
 <section class="card" id="finalCard"><h2>🔔 Final call · 12:30</h2><div id="finalBox"></div></section>
 
 <section class="card"><h2>🧭 Minute-by-minute calls and why</h2><div class="ms-list" id="callList"></div></section>
@@ -61,6 +63,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;margin:16px 0 30px}
 <p>Every round is 15 minutes (it lines up with Kalshi’s 15-minute Bitcoin up/down windows). At the end of each of the first 14 minutes, the board looks at Bitcoin’s 1-minute prices so far and makes one <b>paper</b> call: will this round finish <b>UP</b> or <b>DOWN</b> compared with where it opened?</p>
 <ul>
 <li><b>Where the call comes from:</b> the board’s own indicator code (<code>indicators.js</code>), which reads distance from the round-open price (the stand-in for Kalshi’s strike), momentum, EMA and VWAP chart shape, volume, bounce-back and order flow. Each group gets a fixed weight (distance 35%, momentum 20%, chart 15%, volume 10%, bounce-back 5%, flow 5%, and trend 35% where that group exists), the weighted lean decides UP or DOWN, and the two strongest signals on that side become the “why”. If they are almost even, the call goes with the side of the open price.</li>
+<li><b>Sage</b> is a separate, more careful caller with three calls per round, at minutes 5, 10 and 13. He uses the same signals but leans hardest on how far price is from the round-open price (40% of his weight, with momentum 10%, volume 12%, chart shape 14%, bounce-back 6% and flow 8%), and each of his calls shows its own reason and hit rate with n.</li>
 <li><b>Final call at 12:30:</b> one extra, later call. It used to sit at 14:30; it is now at 12:30 so you have time to act on it.</li>
 <li><b>Hit rates:</b> under each minute you see how often that minute’s call matched how a round really finished (Coinbase price: close of minute 15 versus the open of minute 1; this is price direction, not Kalshi’s official settlement). It comes from real replays of this same rule over completed rounds: about the last 24 hours are loaded when you first visit, and each new round is added when it ends, saved in your browser. A minute says <b>collecting</b> with its sample size <b>n</b> until it has 20 rounds. Late minutes are naturally more accurate because by then the price has mostly shown where the round is heading, and that is also when a bet at the market price pays the least.</li>
 <li><b>Paper only:</b> nothing here places or can place a bet, there are no keys or accounts, and no edge is guaranteed. The numbers are information, not advice.</li>
@@ -100,7 +103,8 @@ window.addEventListener('minstrip',function(e){var s=e.detail;
   else h='<b>collecting</b> <small>n = '+r.n+' minute calls over '+r.windows+' rounds so far'+(s.bf.busy?' · loading recent history '+s.bf.done+'/'+s.bf.total:'')+'</small>';
   var el=$('iRec');if(el._h!==h){el.innerHTML=h;el._h=h}
 });
-MinStrip.init({key:'pulseboard4.minstrip.v1',final:true,el:'#stripCard',listEl:'#callList',finalEl:'#finalBox'});
+var SAGE_AV="<svg viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Sage avatar\"><defs><linearGradient id=\"cgsage4\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#dcc8ff\"/><stop offset=\"1\" stop-color=\"#9b7be0\"/></linearGradient></defs><path d=\"M32 14 Q27 6 32 2 Q37 6 32 14Z\" fill=\"#e9dcff\" stroke=\"#7a5bc4\" stroke-width=\"1.2\"/><circle cx=\"32\" cy=\"9\" r=\"1.6\" fill=\"#7a5bc4\"/><rect x=\"7\" y=\"12\" width=\"50\" height=\"47\" rx=\"23\" fill=\"url(#cgsage4)\"/><g class=\"eyes\"><circle cx=\"23\" cy=\"32\" r=\"7.4\" fill=\"#fff\" stroke=\"#6b4fb3\" stroke-width=\"2\"/><circle cx=\"41\" cy=\"32\" r=\"7.4\" fill=\"#fff\" stroke=\"#6b4fb3\" stroke-width=\"2\"/><path d=\"M30 32 L34 32\" stroke=\"#6b4fb3\" stroke-width=\"2\"/><circle cx=\"23\" cy=\"33\" r=\"2.8\" fill=\"#2a1d16\"/><circle cx=\"41\" cy=\"33\" r=\"2.8\" fill=\"#2a1d16\"/></g><path d=\"M26 46 Q32 49 38 46\" stroke=\"#2a1d16\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"14\" cy=\"43\" r=\"4\" fill=\"#ff9aa2\" opacity=\".5\"/><circle cx=\"50\" cy=\"43\" r=\"4\" fill=\"#ff9aa2\" opacity=\".5\"/></svg>";
+MinStrip.init({key:'pulseboard4.minstrip.v1',final:true,sage:true,sageEl:'#sageCard',sageAvatar:SAGE_AV,el:'#stripCard',listEl:'#callList',finalEl:'#finalBox'});
 })();
 </script>
 </body>
