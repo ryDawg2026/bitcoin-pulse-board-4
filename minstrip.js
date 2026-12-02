@@ -27,7 +27,7 @@ function addCandles(arr){(arr||[]).forEach(function(k){if(k&&isFinite(k.t+k.o+k.
 function J(u,ms){var c=new AbortController(),to=setTimeout(function(){c.abort()},ms||10000);return fetch(u,{signal:c.signal,cache:'no-store'}).then(function(r){clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()},function(e){clearTimeout(to);throw e})}
 function conv(d){return d.map(function(k){return {t:k[0],o:k[3],h:k[2],l:k[1],c:k[4],v:k[5]}})}
 function pollOwn(){return J('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60').then(function(d){addCandles(conv(d));feedErr='';feedAt=now()},function(e){feedErr=(e&&e.name==='AbortError')?'timeout':'network'})}
-function pull(){if(O.getCandles){try{addCandles(O.getCandles()||[]);feedAt=now()}catch(e){}return Promise.resolve()}return pollOwn()}
+function pull(){if(O.getCandles){try{var a=O.getCandles()||[];if(a.length){addCandles(a);feedAt=now();feedErr='';return Promise.resolve()}}catch(e){}}return pollOwn()}
 function iso(t){return new Date(t*1000).toISOString().replace(/\.\d+Z$/,'Z')}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function backfill(){
@@ -103,7 +103,7 @@ function cellHr(c){return c.n>=MIN_N?'<b class="ms-hr-v">'+pct(c.h,c.n)+'</b>':'
 function build(){
   if(!document.getElementById('ms-css')){var st=document.createElement('style');st.id='ms-css';st.textContent=CSS;document.head.appendChild(st)}
   root.classList.add('ms');
-  root.innerHTML='<div class="ms-head"><b>⏱ Minute-by-minute pulse</b><span class="ms-sub">one paper call per minute · gray until the minute is done · green = UP, red = DOWN</span><span class="ms-clock" aria-live="off"></span></div>'
+  root.innerHTML='<div class="ms-head"><b>⏱ Minute-by-minute pulse</b><span class="ms-sub">one paper call per minute from the board’s indicator signals · gray until the minute is done · green = UP, red = DOWN</span><span class="ms-clock" aria-live="off"></span></div>'
    +'<div class="ms-strip" role="list" aria-label="One-minute pulse strip, minutes 1 to 14"></div><div class="ms-track"><i></i>'+(O.final?'<em style="left:'+(FINAL/Q*100)+'%"></em>':'')+'</div>'
    +'<div class="ms-detail" aria-live="polite"></div><div class="ms-note"></div>';
   var strip=root.querySelector('.ms-strip');cells=[];
